@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Sổ chi tiêu</title>
+<meta name="claude:search" content="Sổ chi tiêu là ứng dụng ghi các khoản mua sắm trong ngày bằng tiếng Việt, dùng trên điện thoại. Người dùng gõ tên món, chạm các tờ tiền để nhập giá, xem lịch chi theo tháng, tiền đi vào nhóm nào, đặt mức chi và tìm lại món đã mua. Nền xanh lam đậm hoa văn tiền giấy, các nút là tờ tiền nhiều màu. Còn gọi là: expense tracker, spending log, quản lý chi tiêu, sổ thu chi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Ghi các khoản mua trong ngày, xem đã tiêu bao nhiêu và tiền đi đâu.">
+<meta name="theme-color" content="#0c4a63">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sổ chi tiêu">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<i id="que" aria-hidden="true"></i>
+<!-- Biểu tượng: Lucide (giấy phép ISC, lucide.dev) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-cho" viewBox="0 0 24 24"><path d="m15 11-1 9"/><path d="m19 11-4-7"/><path d="M2 11h20"/><path d="m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4"/><path d="M4.5 15.5h15"/><path d="m5 11 4-7"/><path d="m9 11 1 9"/></symbol>
+<symbol id="i-an" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/></symbol>
+<symbol id="i-nha" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-xe" viewBox="0 0 24 24"><path d="M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17"/><circle cx="16" cy="5" r="1" fill="currentColor"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/></symbol>
+<symbol id="i-hoadon" viewBox="0 0 24 24"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-mac" viewBox="0 0 24 24"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/></symbol>
+<symbol id="i-suc" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7"/><path d="m8.5 8.5 7 7"/></symbol>
+<symbol id="i-con" viewBox="0 0 24 24"><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/></symbol>
+<symbol id="i-vui" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956"/><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m6.18 5.276 3.1 3.899"/></symbol>
+<symbol id="i-qua" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/></symbol>
+<symbol id="i-khac" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-less" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
+<symbol id="i-month" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+<symbol id="i-load" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-sheet" viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+</svg>
+
+<div id="app">
+<main id="scroll">
+
+  <!-- Ghi chép trong ngày -->
+  <section id="t-day">
+    <header class="field"><div class="in">
+      <div class="step">
+        <button type="button" id="prev" aria-label="Ngày trước"><svg class="i"><use href="#i-left"/></svg></button>
+        <label class="when"><b id="day-label"></b><svg class="i"><use href="#i-down"/></svg><input type="date" id="jump" aria-label="Chọn ngày khác"></label>
+        <button type="button" id="next" aria-label="Ngày sau"><svg class="i"><use href="#i-right"/></svg></button>
+      </div>
+      <p class="sum" aria-live="polite"><b id="day-sum">0</b> đ</p>
+      <p class="sub" id="day-sub"></p>
+      <div class="cells" id="week"></div>
+    </div></header>
+    <div id="note" hidden><div class="in"><p id="note-text"></p><button type="button" id="note-ok">Đã hiểu</button></div></div>
+    <div class="in two">
+      <form id="form" autocomplete="off" novalidate>
+        <h2 id="form-h" hidden></h2>
+        <div class="line">
+          <input id="name" type="text" maxlength="80" placeholder="Mua gì? Rau 15k" aria-label="Tên món đã mua" enterkeyhint="next">
+          <label class="pick"><svg class="i" id="cat-i"><use href="#i-cho"/></svg><select id="cat" aria-label="Nhóm chi tiêu"></select></label>
+        </div>
+        <div id="again" hidden></div>
+        <div class="line">
+          <div class="money"><input id="money" type="text" inputmode="numeric" maxlength="16" placeholder="0" aria-label="Số tiền" aria-describedby="hint" enterkeyhint="done"><span>đ</span><button type="button" id="less" aria-label="Bỏ tờ vừa chạm" hidden><svg class="i"><use href="#i-less"/></svg></button></div>
+          <button id="save">Ghi</button>
+        </div>
+        <p id="hint" role="status"></p>
+        <div id="notes" role="group" aria-label="Chạm tờ tiền để cộng vào số tiền"></div>
+        <div id="edit" hidden>
+          <label>Ngày mua <input type="date" id="date"></label>
+          <button type="button" id="cancel">Thôi, không sửa</button>
+          <button type="button" id="del">Xóa khoản này</button>
+        </div>
+      </form>
+      <section><h2 id="list-h"></h2><div id="list"></div></section>
+    </div>
+  </section>
+
+  <!-- Cả tháng -->
+  <section id="t-month" hidden>
+    <header class="field"><div class="in">
+      <div class="step">
+        <button type="button" id="m-prev" aria-label="Tháng trước"><svg class="i"><use href="#i-left"/></svg></button>
+        <b id="m-label"></b>
+        <button type="button" id="m-next" aria-label="Tháng sau"><svg class="i"><use href="#i-right"/></svg></button>
+      </div>
+      <p class="sum"><b id="m-sum">0</b> đ</p>
+      <p class="sub" id="m-sub"></p>
+      <div id="m-meter" hidden></div>
+      <div class="cells" id="cal"></div>
+    </div></header>
+    <div class="in two">
+      <section><h2>Tiền đi đâu</h2><div id="rank"></div><div id="who-box" hidden><h2>Ai đã chi</h2><div id="who"></div></div></section>
+      <section id="big-box"><h2>Những khoản lớn nhất</h2><div id="big"></div></section>
+    </div>
+  </section>
+
+  <!-- Tìm lại -->
+  <section id="t-find" hidden>
+    <header class="field"><div class="in">
+      <label class="find"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món đã mua" aria-label="Tìm món đã mua" enterkeyhint="search"></label>
+      <p class="sum"><b id="q-sum">0</b> đ</p>
+      <p class="sub" id="q-sub"></p>
+      <div class="filter"><select id="q-range" aria-label="Khoảng thời gian"></select><select id="q-cat" aria-label="Nhóm chi tiêu"></select></div>
+    </div></header>
+    <div class="in" id="found"></div>
+  </section>
+
+  <!-- Cài đặt -->
+  <section id="t-set" hidden>
+    <header class="field"><div class="in"><h1>Sổ chi tiêu</h1><p class="sub" id="set-sub"></p></div></header>
+    <div class="in two set">
+      <section>
+        <h2>Mức chi mỗi tháng</h2>
+        <p>Đặt một con số để biết trong tháng còn được tiêu bao nhiêu. Không cần thì để trống.</p>
+        <div class="money"><input id="budget" type="text" inputmode="numeric" maxlength="16" placeholder="5.000.000" aria-label="Mức chi mỗi tháng" aria-describedby="budget-hint"><span>đ</span></div>
+        <p id="budget-hint" role="status"></p>
+        <h2>Hai người dùng chung</h2>
+        <p>Mỗi người ghi trên máy mình, không cần mạng. Khi muốn khớp sổ:</p>
+        <ol>
+          <li>Một người bấm “Gửi sổ” rồi gửi tệp cho người kia, qua Zalo hay Bluetooth.</li>
+          <li>Người kia bấm “Nhận sổ” và chọn tệp đó.</li>
+          <li>Đổi vai để cả hai cùng đủ. Nhận nhiều lần cũng không bị trùng.</li>
+        </ol>
+        <input id="me" type="text" maxlength="24" placeholder="Tên của bạn, để người kia biết ai ghi" aria-label="Tên của bạn">
+        <div class="acts">
+          <button type="button" id="b-send"><svg class="i"><use href="#i-send"/></svg>Gửi sổ</button>
+          <button type="button" id="b-get"><svg class="i"><use href="#i-load"/></svg>Nhận sổ</button>
+        </div>
+        <p id="sync-note" role="status"></p>
+        <h2>Giữ dữ liệu</h2>
+        <p id="where"></p>
+        <div class="acts">
+          <button type="button" id="b-save"><svg class="i"><use href="#i-save"/></svg>Lưu bản sao</button>
+          <button type="button" id="b-load"><svg class="i"><use href="#i-load"/></svg>Mở bản sao</button>
+          <button type="button" id="b-xlsx"><svg class="i"><use href="#i-sheet"/></svg>Xuất ra Excel</button>
+          <button type="button" id="b-copy"><svg class="i"><use href="#i-copy"/></svg>Chép tổng kết</button>
+        </div>
+        <input type="file" id="file" hidden aria-label="Chọn tệp bản sao">
+        <p id="acts-note">“Chép tổng kết” chép số tiền tháng này theo từng nhóm, để dán vào Zalo hay tin nhắn.</p>
+        <claude-share hidden><button type="button" class="wide">Chia sẻ ứng dụng</button></claude-share>
+      </section>
+      <section>
+        <h2>Nhóm chi tiêu</h2>
+        <p>Đổi tên ngay trong ô. Nhóm đã ẩn không hiện khi ghi khoản mới, các khoản cũ vẫn giữ nguyên.</p>
+        <div id="groups"></div>
+        <form id="new-group" class="line"><input id="group" type="text" maxlength="24" placeholder="Thêm nhóm mới" aria-label="Tên nhóm mới"><button>Thêm</button></form>
+      </section>
+    </div>
+  </section>
+
+</main>
+<nav aria-label="Các trang">
+  <button type="button" data-tab="day"><svg class="i"><use href="#i-pen"/></svg>Ghi chép</button>
+  <button type="button" data-tab="month"><svg class="i"><use href="#i-month"/></svg>Cả tháng</button>
+  <button type="button" data-tab="find"><svg class="i"><use href="#i-search"/></svg>Tìm lại</button>
+  <button type="button" data-tab="set"><svg class="i"><use href="#i-gear"/></svg>Cài đặt</button>
+</nav>
+<div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-h"><div>
+  <h2 id="ask-h">Sổ trong tệp này là của ai?</h2>
+  <p id="ask-text"></p>
+  <button type="button" id="ask-other">Của người khác, gộp vào sổ của tôi</button>
+  <button type="button" id="ask-mine">Của chính tôi, mở lại bản sao</button>
+  <button type="button" id="ask-no">Thôi</button>
+</div></div>
+<div id="toast" role="status"><span id="toast-text"></span><button type="button" id="undo">Hoàn tác</button></div>
+</div>
+
+<p id="old" hidden style="margin:0;padding:24px 16px;font:18px/1.5 sans-serif">Chưa mở được sổ. Hãy kiểm tra mạng rồi tải lại trang. Nếu vẫn không được, hãy cập nhật Chrome (Android) hoặc iOS (iPhone).</p>
+<script src="app.js"></script>
+<script>
+if (!window.ready) {
+  var old = document.getElementById('old');
+  document.getElementById('app').hidden = true; old.hidden = false;
+  if (window.may) old.textContent = 'Máy này đang dùng bộ hiển thị trang web quá cũ. Hãy mở CH Play, cập nhật “Android System WebView” và Chrome, rồi mở lại Sổ chi tiêu.';
+  else if (!/^http/.test(location.protocol)) old.textContent = 'Sổ không mở được từ trình quản lý tệp, vì trình duyệt chỉ đọc được một mình tệp này. Trên Android, hãy dùng tệp cài đặt so-chi-tieu.apk. Trên iPhone, hãy mở sổ bằng link trang web.';
+}
+</script>
+</body>
+</html>
