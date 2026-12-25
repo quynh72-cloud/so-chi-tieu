@@ -2,9 +2,11 @@
 
 Ứng dụng web ghi các khoản mua sắm trong ngày và quản lý chi tiêu, chạy trên iPhone, Android và máy tính. Mở một lần rồi thì không cần mạng.
 
+**Link mở ứng dụng, dùng để gửi cho người khác:** https://quynh72-cloud.github.io/so-chi-tieu/
+
 ## Dùng trên iPhone
 
-1. Mở trang bằng Safari.
+1. Mở https://quynh72-cloud.github.io/so-chi-tieu/ bằng Safari.
 2. Bấm nút Chia sẻ, chọn "Thêm vào MH chính".
 3. Từ đó mở sổ bằng biểu tượng trên màn hình chính.
 
