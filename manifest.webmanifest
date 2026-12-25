@@ -1,7 +1,7 @@
 {
   "name": "Sổ chi tiêu",
   "short_name": "Sổ chi tiêu",
-  "description": "Ghi các khoản mua trong ngày, xem đã tiêu bao nhiêu và tiền đi đâu.",
+  "description": "Ghi các khoản mua trong ngày, cộng chi tiêu theo tháng hoặc từ ngày đến ngày, xem biểu đồ mục nào chi nhiều, mục nào chi ít.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

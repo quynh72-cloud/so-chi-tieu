@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sổ chi tiêu</title>
-<meta name="claude:search" content="Sổ chi tiêu là ứng dụng ghi các khoản mua sắm trong ngày bằng tiếng Việt, dùng trên điện thoại. Người dùng gõ tên món, chạm các tờ tiền để nhập giá, xem lịch chi theo tháng, tiền đi vào nhóm nào, đặt mức chi và tìm lại món đã mua. Nền xanh lam đậm hoa văn tiền giấy, các nút là tờ tiền nhiều màu. Còn gọi là: expense tracker, spending log, quản lý chi tiêu, sổ thu chi.">
+<meta name="claude:search" content="Sổ chi tiêu là ứng dụng ghi các khoản mua sắm trong ngày bằng tiếng Việt, dùng trên điện thoại. Người dùng gõ tên món, chạm các tờ tiền để nhập giá, xem lịch chi theo tháng, tổng kết theo tháng hoặc từ ngày đến ngày, xem biểu đồ mục nào chi nhiều, mục nào chi ít, chọn vài hạng mục để cộng riêng, đặt mức chi và tìm lại món đã mua. Nền xanh lam đậm hoa văn tiền giấy, các nút là tờ tiền nhiều màu. Còn gọi là: expense tracker, spending log, quản lý chi tiêu, sổ thu chi.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Ghi các khoản mua trong ngày, xem đã tiêu bao nhiêu và tiền đi đâu.">
 <meta name="theme-color" content="#0c4a63">
@@ -38,6 +38,8 @@
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-less" viewBox="0 0 24 24"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16h8"/><path d="M7 11h12"/><path d="M7 6h3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 <symbol id="i-gear" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></symbol>
 <symbol id="i-month" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></symbol>
@@ -69,7 +71,7 @@
         <h2 id="form-h" hidden></h2>
         <div class="line">
           <input id="name" type="text" maxlength="80" placeholder="Mua gì? Rau 15k" aria-label="Tên món đã mua" enterkeyhint="next">
-          <label class="pick"><svg class="i" id="cat-i"><use href="#i-cho"/></svg><select id="cat" aria-label="Nhóm chi tiêu"></select></label>
+          <label class="pick"><svg class="i" id="cat-i"><use href="#i-cho"/></svg><select id="cat" aria-label="Hạng mục chi tiêu"></select></label>
         </div>
         <div id="again" hidden></div>
         <div class="line">
@@ -107,15 +109,36 @@
     </div>
   </section>
 
-  <!-- Tìm lại -->
+  <!-- Tổng kết: chọn khoảng ngày, biểu đồ, chọn mục để cộng, tìm món -->
   <section id="t-find" hidden>
     <header class="field"><div class="in">
-      <label class="find"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món đã mua" aria-label="Tìm món đã mua" enterkeyhint="search"></label>
+      <div class="line span">
+        <select id="q-range" aria-label="Khoảng thời gian"></select>
+        <button type="button" id="q-open" aria-label="Tìm món đã mua" aria-controls="q-box"><svg class="i"><use href="#i-search"/></svg></button>
+      </div>
+      <label class="find" id="q-box" hidden><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Tìm món đã mua" aria-label="Tìm món đã mua" enterkeyhint="search"></label>
+      <div class="filter">
+        <label class="date"><small>Từ ngày</small><b id="q-from-t"></b><input id="q-from" type="date" required aria-label="Từ ngày"></label>
+        <label class="date"><small>Đến ngày</small><b id="q-to-t"></b><input id="q-to" type="date" required aria-label="Đến ngày"></label>
+      </div>
       <p class="sum"><b id="q-sum">0</b> đ</p>
-      <p class="sub" id="q-sub"></p>
-      <div class="filter"><select id="q-range" aria-label="Khoảng thời gian"></select><select id="q-cat" aria-label="Nhóm chi tiêu"></select></div>
+      <p class="sub" id="q-sub" role="status"></p>
     </div></header>
-    <div class="in" id="found"></div>
+    <div class="in two">
+      <section>
+        <h2>Biểu đồ chi tiêu</h2>
+        <div class="seg" id="q-by" role="group" aria-label="Xem biểu đồ theo">
+          <button type="button" data-by="nhom">Theo hạng mục</button>
+          <button type="button" data-by="mon">Theo từng món</button>
+        </div>
+        <p class="lead" id="q-most"></p>
+        <div id="chart"></div>
+        <p class="lead" id="q-none"></p>
+        <button type="button" class="more" id="b-copy"><svg class="i"><use href="#i-copy"/></svg>Chép tổng kết để gửi</button>
+      </section>
+      <section id="found-box"><h2>Các khoản đã ghi</h2><div id="found"></div></section>
+    </div>
+    <div id="pick" hidden><div class="in"><p><b id="pick-sum"></b><small id="pick-what"></small></p><button type="button" id="unpick">Bỏ chọn</button></div></div>
   </section>
 
   <!-- Cài đặt -->
@@ -146,17 +169,15 @@
           <button type="button" id="b-save"><svg class="i"><use href="#i-save"/></svg>Lưu bản sao</button>
           <button type="button" id="b-load"><svg class="i"><use href="#i-load"/></svg>Mở bản sao</button>
           <button type="button" id="b-xlsx"><svg class="i"><use href="#i-sheet"/></svg>Xuất ra Excel</button>
-          <button type="button" id="b-copy"><svg class="i"><use href="#i-copy"/></svg>Chép tổng kết</button>
         </div>
         <input type="file" id="file" hidden aria-label="Chọn tệp bản sao">
-        <p id="acts-note">“Chép tổng kết” chép số tiền tháng này theo từng nhóm, để dán vào Zalo hay tin nhắn.</p>
         <claude-share hidden><button type="button" class="wide">Chia sẻ ứng dụng</button></claude-share>
       </section>
       <section>
-        <h2>Nhóm chi tiêu</h2>
-        <p>Đổi tên ngay trong ô. Nhóm đã ẩn không hiện khi ghi khoản mới, các khoản cũ vẫn giữ nguyên.</p>
+        <h2>Hạng mục chi tiêu</h2>
+        <p>Đổi tên ngay trong ô. Hạng mục đã ẩn không hiện khi ghi khoản mới, các khoản cũ vẫn giữ nguyên.</p>
         <div id="groups"></div>
-        <form id="new-group" class="line"><input id="group" type="text" maxlength="24" placeholder="Thêm nhóm mới" aria-label="Tên nhóm mới"><button>Thêm</button></form>
+        <form id="new-group" class="line"><input id="group" type="text" maxlength="24" placeholder="Thêm hạng mục mới" aria-label="Tên hạng mục mới"><button>Thêm</button></form>
       </section>
     </div>
   </section>
@@ -165,7 +186,7 @@
 <nav aria-label="Các trang">
   <button type="button" data-tab="day"><svg class="i"><use href="#i-pen"/></svg>Ghi chép</button>
   <button type="button" data-tab="month"><svg class="i"><use href="#i-month"/></svg>Cả tháng</button>
-  <button type="button" data-tab="find"><svg class="i"><use href="#i-search"/></svg>Tìm lại</button>
+  <button type="button" data-tab="find"><svg class="i"><use href="#i-chart"/></svg>Tổng kết</button>
   <button type="button" data-tab="set"><svg class="i"><use href="#i-gear"/></svg>Cài đặt</button>
 </nav>
 <div id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-h"><div>

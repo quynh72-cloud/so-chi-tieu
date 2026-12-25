@@ -4,7 +4,7 @@
  *   { id, date: "2026-12-25", name: "Rau muống", amount: 15000, cat: "cho", at: lúc ghi (mili giây),
  *     up: lúc sửa gần nhất (nếu có sửa), by: mã người ghi (chỉ có khi khoản đến từ sổ của người khác) }
  * Các khoản cùng tháng nằm chung một tài liệu tên "thang-2026-12": items là các khoản, gone là mã khoản đã xóa và lúc xóa.
- * Mức chi và tên nhóm nằm trong tài liệu "cai-dat".
+ * Mức chi và tên hạng mục nằm trong tài liệu "cai-dat". Trong mã, một hạng mục gọi là một nhóm (group).
  */
 'use strict';
 {
@@ -66,7 +66,7 @@ function splitName(text) {
   return m && amount % 500 === 0 ? {name: m[1], amount} : {name: s, amount: 0};
 }
 
-/* ---------- Nhóm chi tiêu: mã, tên, từ gợi ý ---------- */
+/* ---------- Hạng mục chi tiêu: mã, tên, từ gợi ý ---------- */
 const CATS = {
   cho: ['Đi chợ', 'thịt,cá,tôm,cua,mực,gà,vịt,trứng,rau,củ,quả,trái cây,hoa quả,gạo,đậu,đậu phụ,đậu hũ,nấm,hành,tỏi,ớt,gừng,chanh,cà chua,cà rốt,cà tím,khoai,bắp cải,dưa,bí,mướp,mắm,nước mắm,muối,đường,bột ngọt,mì chính,hạt nêm,dầu ăn,nước tương,xì dầu,gia vị,bơ,chuối,cam,xoài,táo,nho,ổi,bưởi,dưa hấu,sầu riêng,mì gói,mì tôm,miến,xương,sườn,giò,chả,sữa,sữa chua,sữa tươi,chợ,siêu thị,thực phẩm,bò,ba chỉ,ghẹ,ngao,nghêu,nếp,cải,xà lách,su hào,bầu,măng,giá đỗ,lạc,hạt tiêu,mít,nhãn,vải thiều,thanh long,phô mai,xúc xích,lạp xưởng,bột mì,bún tươi,bún khô,winmart,bách hóa xanh'],
   an: ['Ăn uống', 'cơm,phở,bún,hủ tiếu,mì quảng,bánh,bánh mì,xôi,cháo,kem,chè,trà,trà đá,trà sữa,cà phê,cafe,cf,bia,nước,nước ngọt,nước suối,nước mía,nước dừa,sinh tố,nhậu,lẩu,nướng,ăn,ăn sáng,ăn trưa,ăn tối,ăn vặt,gà rán,pizza,nhà hàng,quán,buffet,mì,gỏi,nem,chả giò,ốc,kẹo,rượu,bít tết,bò bít tết,sushi,kfc,highlands,trứng vịt lộn,hột vịt lộn,khoai tây chiên,thịt xiên,thịt nướng,thịt quay,heo quay,vịt quay,gà quay,gà nướng,cá nướng,mực nướng'],
@@ -241,7 +241,7 @@ function groups() {
   const one = id => ({id, name: String((mine[id] && mine[id].name) || CATS[id][0]), off: !!(mine[id] && mine[id].off), icon: CATS[id] ? id : 'khac'});
   return Object.keys(CATS).slice(0, -1).concat(own, 'khac').map(one);
 }
-const group = id => groups().find(g => g.id === id) || {id, name: 'Khác', icon: 'khac'};
+const group = id => { const all = groups(); return all.find(g => g.id === id) || all[all.length - 1]; };      // mục lạ thì tính vào "Khác"
 
 // Nhớ món đã mua: tên không dấu → lần mua gần nhất và số lần mua
 function past() {
@@ -341,7 +341,7 @@ function readBook(from) {
 const person = (id, unnamed) => { const p = (doc('cai-dat').people || {})[id]; return (p && p.name) || unnamed || 'người kia'; };
 
 /* ---------- Trạng thái màn hình ---------- */
-const S = {tab: 'day', date: today(), month: today().slice(0, 7), q: '', range: '3', qcat: '', limit: 200};
+const S = {tab: 'day', date: today(), month: today().slice(0, 7), q: '', find: false, range: '1', from: '', to: '', by: 'nhom', picks: [], top: 10, limit: 200};
 const F = {cat: 'cho', picked: false, auto: false, taps: [], edit: null, back: null, err: ''};
 let now = today();
 
@@ -351,7 +351,7 @@ function state() {
 function saveDraft() { if (ls) try { ls.setItem(PRE + 'nhap', JSON.stringify(state())); } catch (e) { /* không sao */ } }
 function restore(d, whole) {
   if (!d || !d.F || d.on !== now) return;
-  if (whole) Object.assign(S, d.S);
+  if (whole) { Object.assign(S, d.S); S.find = S.find || !!S.q; }
   Object.assign(F, d.F);
   if (F.edit) { S.tab = 'day'; S.date = F.edit.date; }
   $('name').value = d.name || ''; $('money').value = d.money || ''; $('date').value = d.day || '';
@@ -371,9 +371,11 @@ function render() {
   document.querySelectorAll('nav button').forEach(b => {
     if (b.dataset.tab === S.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  lift(0);
   ({day: drawDay, month: drawMonth, find: drawFind, set: drawSet})[S.tab]();
   drawNote();
 }
+const lift = px => $('toast').style.setProperty('--len', px + 'px');        // nâng thông báo lên để không che thanh tổng của các mục đang chọn
 // Máy để chữ to thì cả ứng dụng to theo, trừ những chỗ hẹp (tờ tiền, ô ngày, thanh dưới): ở đó chữ chỉ to đến mức còn vừa ô
 function fit() {
   const z = $('que').offsetHeight / 100 || 1, w = (innerWidth < 760 ? innerWidth : innerWidth / 2) / 360;
@@ -388,6 +390,12 @@ const dot = cat => `<span class="dot">${icon(group(cat).icon)}</span>`;
 function row(x) {
   const d = new Date(x.at), at = x.at && ymd(d) === x.date ? ', ' + two(d.getHours()) + ':' + two(d.getMinutes()) : '';
   return `<button type="button" class="row" data-id="${esc(x.id)}" data-date="${x.date}"><span class="g">${dot(x.cat)}<span class="what"><b>${esc(x.name)}</b><small>${esc(group(x.cat).name)}${at}${x.by ? ', ' + esc(person(x.by)) : ''}</small></span><span class="much">${fmt(x.amount)}</span></span></button>`;
+}
+// Một thanh của biểu đồ: dài ngắn theo số tiền so với mục nhiều nhất (max), phần trăm tính trên tổng (all)
+const share = (part, all) => part ? (Math.round(part / all * 100) || '<1') + '%' : '0%';
+function bar(r, max, all) {
+  const tag = r.mark ? 'div' : 'button type="button"';          // r.mark: thanh của một người, chỉ để xem
+  return `<${tag} class="rank" data-key="${esc(r.key || '')}"><span class="g"><span class="dot">${r.mark ? esc(r.mark) : icon(r.icon) + icon('check')}</span><b>${esc(r.name)}${r.times > 1 ? ` <em>×${r.times}</em>` : ''}</b><span class="much">${fmt(r.amount)}</span><span class="bar"><i style="--w:${max ? (r.amount / max).toFixed(4) : 0}"></i><small>${esc(share(r.amount, all))}</small></span></span></${tag.split(' ')[0]}>`;
 }
 const HEADS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => `<i>${t}</i>`).join('');
 function cell(date, amount, top, on) {
@@ -456,38 +464,95 @@ function drawMonth() {
   for (let d = 1; d <= daysIn(m); d++) { const s = m + '-' + two(d); days += cell(s, per[s], top); }
   put($('cal'), HEADS + '<i></i>'.repeat(lead) + days);
 
-  const by = {};
-  list.forEach(x => { const g = group(x.cat).id; by[g] = (by[g] || 0) + x.amount; });
-  const rank = Object.keys(by).sort((a, b) => by[b] - by[a]);
-  put($('rank'), rank.map(id => `<button type="button" class="rank" data-cat="${esc(id)}"><span class="g">${dot(id)}<b>${esc(group(id).name)}</b><span class="much">${fmt(by[id])}</span><span class="bar"><i><u style="width:${(by[id] / by[rank[0]] * 100).toFixed(1)}%"></u></i><small>${Math.round(by[id] / total * 100) || '&lt;1'}%</small></span></span></button>`).join('')
-    || '<p class="empty">Ghi vài khoản mua là chỗ này cho biết tiền vào nhóm nào nhiều nhất.</p>');
-  const each = {};
-  list.forEach(x => { const k = x.by || ''; each[k] = (each[k] || 0) + x.amount; });
-  const folk = Object.keys(each).sort((a, b) => each[b] - each[a]);
+  const by = {}, each = {};
+  list.forEach(x => { const g = group(x.cat).id, w = x.by || ''; by[g] = (by[g] || 0) + x.amount; each[w] = (each[w] || 0) + x.amount; });
+  const rank = o => Object.keys(o).sort((a, b) => o[b] - o[a]), cats = rank(by), folk = rank(each);
+  put($('rank'), cats.map(id => bar({key: id, name: group(id).name, icon: group(id).icon, amount: by[id]}, by[cats[0]], total)).join('')
+    || '<p class="empty">Ghi vài khoản mua là chỗ này cho biết tiền vào mục nào nhiều nhất.</p>');
   $('who-box').hidden = folk.length < 2;           // chỉ hiện khi tháng này có khoản của cả hai người
-  put($('who'), folk.map(id => { const t = id ? person(id, 'Người kia') : 'Bạn'; return `<div class="rank"><span class="g"><span class="dot">${esc(upper(t.trim()).charAt(0))}</span><b>${esc(t)}</b><span class="much">${fmt(each[id])}</span><span class="bar"><i><u style="width:${(each[id] / each[folk[0]] * 100).toFixed(1)}%"></u></i><small>${Math.round(each[id] / total * 100) || '&lt;1'}%</small></span></span></div>`; }).join(''));
+  put($('who'), folk.map(id => { const t = id ? person(id, 'Người kia') : 'Bạn'; return bar({name: t, mark: upper(t.trim()).charAt(0), amount: each[id]}, each[folk[0]], total); }).join(''));
   $('big-box').hidden = list.length < 2;
   put($('big'), list.slice().sort((a, b) => b.amount - a.amount).slice(0, 5).map(row).join(''));
 }
 
-function found() {
-  const q = plain(S.q), cur = now.slice(0, 7), one = /^\d{4}-/.test(S.range);
-  const from = S.range === 'all' ? '' : one ? S.range : S.range === '1' ? cur : addMonths(cur, -2), to = one ? S.range : '9999';
-  return [].concat.apply([], months().filter(m => m >= from && m <= to).map(itemsIn))
-    .filter(x => (!S.qcat || group(x.cat).id === S.qcat) && (!q || (' ' + plain(x.name)).includes(' ' + q)));
+/* ---------- Tổng kết: chọn khoảng ngày, xem biểu đồ, chọn mục để cộng ---------- */
+// Khoảng đang xem, tính cả hai ngày đầu và cuối. open: khoảng kéo dài đến nay.
+function span() {
+  const r = S.range, m = now.slice(0, 7), open = from => ({from, to: now, open: true});
+  if (r === 'chon') return {from: S.from, to: S.to};
+  if (/^\d{4}-\d\d$/.test(r)) return {from: r + '-01', to: r + '-' + two(daysIn(r))};
+  if (r === 'tuan') return open(addDays(now, -((toDate(now).getDay() + 6) % 7)));
+  if (r === '3') return open(addMonths(m, -2) + '-01');
+  if (r === 'nam') return open(m.slice(0, 4) + '-01-01');
+  if (r === 'all') { const all = everything(), first = all.length ? all[all.length - 1].date : now; return open(first < now ? first : now); }
+  return open(m + '-01');
+}
+// Tên không dấu của món, nhớ lại để không phải tính nhiều lần
+const flats = new Map();
+const flat = name => { if (!flats.has(name)) flats.set(name, plain(name)); return flats.get(name); };
+/* Cộng tiền trong khoảng đang xem:
+ *   list   các khoản trong khoảng (khớp chữ đang tìm)
+ *   rows   các thanh của biểu đồ, nhiều tiền đứng trước: {key, name, icon, amount, times: số lần mua nếu xem theo món}
+ *   hits   các khoản của những mục đang chọn; chưa chọn mục nào thì là tất cả */
+function tally() {
+  const p = span(), q = plain(S.q), mon = S.by === 'mon', all = Object.create(null), by = Object.create(null);
+  groups().forEach(g => { all[g.id] = g; });
+  const cat = x => all[x.cat] ? x.cat : 'khac', key = x => mon ? flat(x.name) || x.name : cat(x);
+  const list = [].concat.apply([], months().filter(m => m >= p.from.slice(0, 7) && (p.open || m <= p.to.slice(0, 7))).map(itemsIn))
+    .filter(x => x.date >= p.from && (p.open || x.date <= p.to) && (!q || (' ' + flat(x.name)).includes(' ' + q)));
+  list.forEach(x => {
+    const k = key(x), r = by[k] || (by[k] = {key: k, name: mon ? x.name : all[k].name, icon: all[cat(x)].icon, amount: 0});
+    r.amount += x.amount; if (mon) r.times = (r.times || 0) + 1;
+  });
+  // Mục đang chọn mà khoảng này không chi thì vẫn hiện, để còn bỏ chọn được
+  S.picks = S.picks.filter(k => {
+    const g = mon ? past().get(k) : all[k];
+    if (!by[k] && g) by[k] = {key: k, name: g.name, icon: mon ? group(g.cat).icon : g.icon, amount: 0};
+    return by[k];
+  });
+  const rows = Object.keys(by).map(k => by[k]).sort((a, b) => b.amount - a.amount);
+  return Object.assign(p, {list, rows, total: sum(list), picked: S.picks.map(k => by[k].name), hits: S.picks.length ? list.filter(x => S.picks.includes(key(x))) : list});
 }
 function drawFind() {
-  const hits = found(), total = sum(hits), one = /^\d{4}-/.test(S.range);
-  put($('q-range'), '<option value="1">Tháng này</option><option value="3">3 tháng nay</option><option value="all">Tất cả</option>' + (one ? `<option value="${S.range}">Tháng ${+S.range.slice(5)}/${S.range.slice(0, 4)}</option>` : ''));
-  put($('q-cat'), '<option value="">Mọi nhóm</option>' + groups().map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join(''));
-  $('q-range').value = S.range; $('q-cat').value = S.qcat;
-  figure('q-sum', total);
-  $('q-sub').textContent = !hits.length ? 'Không có khoản nào' : hits.length + ' khoản' + (S.q.trim() && hits.length > 1 ? ', trung bình ' + dong(total / hits.length) : '');
-  const per = {}; hits.forEach(x => { per[x.date] = (per[x.date] || 0) + x.amount; });
+  const t = tally(), got = sum(t.hits), n = S.picks.length, q = S.q.trim(), m = now.slice(0, 7), last = addMonths(m, -1), mon = S.by === 'mon';
+  const days = Math.round((toDate(t.to) - toDate(t.from)) / 864e5) + 1, near = v => dong(Math.round(v / 1000) * 1000 || v);
+  // Khoảng thời gian
+  const opt = (v, name) => `<option value="${v}">${name}</option>`, old = months().filter(k => k < last && (itemsIn(k).length || k === S.range));
+  if (/^\d{4}-/.test(S.range) && S.range < last && !old.includes(S.range)) old.push(S.range), old.sort().reverse();
+  put($('q-range'), opt('1', 'Tháng này') + opt(last, 'Tháng trước') + opt('tuan', 'Tuần này') + opt('3', '3 tháng nay') + opt('nam', 'Năm nay') + opt('all', 'Từ trước đến nay') + opt('chon', 'Tự chọn ngày')
+    + (old.length ? `<optgroup label="Tháng khác">${old.map(k => opt(k, `Tháng ${+k.slice(5)}/${k.slice(0, 4)}`)).join('')}</optgroup>` : ''));
+  $('q-range').value = S.range;
+  ['from', 'to'].forEach(k => { $('q-' + k).max = now; $('q-' + k).value = t[k]; $('q-' + k + '-t').textContent = dmy(t[k]); });
+  $('q-box').hidden = !S.find;
+  $('q-open').setAttribute('aria-expanded', S.find);
+  // Tổng tiền
+  const what = n > 2 ? n + (mon ? ' món' : ' hạng mục') : t.picked.join(' và ');
+  figure('q-sum', got);
+  $('q-sub').textContent = !t.list.length ? 'Không có khoản nào'
+    : n ? `${what}: ${t.hits.length} khoản, bằng ${share(got, t.total)} của ${dong(t.total)}`
+    : t.list.length + ' khoản' + (q ? t.list.length > 1 ? `, trung bình mỗi khoản ${near(got / t.list.length)}` : '' : days > 1 ? `, trung bình mỗi ngày ${near(got / days)}` : '');
+  // Biểu đồ. Chọn hay bỏ chọn chỉ đổi màu thanh, không vẽ lại.
+  const real = t.rows.filter(r => r.amount), top = real[0], low = real[real.length - 1];
+  document.querySelectorAll('#q-by button').forEach(b => b.setAttribute('aria-pressed', b.dataset.by === S.by));
+  put($('q-most'), real.length > 1 ? `Nhiều nhất là <b>${esc(top.name)}</b>, ít nhất là <b>${esc(low.name)}</b>. Chạm vào một hay nhiều ${mon ? 'món' : 'mục'} để cộng riêng.` : '');
+  const shown = t.rows.filter((r, i) => !mon || i < S.top || S.picks.includes(r.key)), rest = t.rows.length - shown.length;
+  put($('chart'), shown.map(r => bar(r, top && top.amount, t.total)).join('')
+    + (rest ? `<button type="button" class="more">Xem thêm ${Math.min(20, rest)} món</button>` : '')
+    || `<p class="empty">${q ? `Không thấy món nào khớp “${esc(q)}” trong khoảng này.` : 'Chưa có khoản nào trong khoảng này.'}</p>` + (S.range !== 'all' && everything().length ? `<button type="button" class="more" data-all>${q ? 'Tìm trong cả sổ' : 'Xem cả sổ'}</button>` : ''));
+  $('chart').classList.toggle('some', n > 0);
+  $('chart').querySelectorAll('.rank').forEach(b => b.setAttribute('aria-pressed', S.picks.includes(b.dataset.key)));
+  const idle = mon || q || !t.list.length ? [] : groups().filter(g => !g.off && g.id !== 'khac' && !t.rows.some(r => r.key === g.id));
+  $('q-none').textContent = idle.length ? 'Chưa chi: ' + idle.map(g => g.name).join(' · ') : '';
+  $('b-copy').hidden = $('found-box').hidden = !t.list.length;
+  $('pick').hidden = !n;
+  $('pick-sum').textContent = dong(got); $('pick-what').textContent = (n > 2 ? n + (mon ? ' món: ' : ' mục: ') : '') + t.picked.join(' + ');
+  lift($('pick').offsetHeight);
+  // Các khoản, xếp theo ngày
+  const per = {}; t.hits.forEach(x => { per[x.date] = (per[x.date] || 0) + x.amount; });
   let d = '';
-  put($('found'), hits.slice(0, S.limit).map(x => (x.date === d ? '' : `<p class="day"><span>${dayName(d = x.date)}</span><span class="much">${fmt(per[d])}</span></p>`) + row(x)).join('')
-    + (hits.length > S.limit ? `<button type="button" class="more">Xem thêm ${Math.min(200, hits.length - S.limit)} khoản</button>` : '')
-    || `<p class="empty">${S.q.trim() ? `Không thấy món nào khớp “${esc(S.q.trim())}”. Thử tìm trong “Tất cả”.` : 'Chưa có khoản nào trong khoảng này.'}</p>`);
+  put($('found'), t.hits.slice(0, S.limit).map(x => (x.date === d ? '' : `<p class="day"><span>${dayName(d = x.date)}</span><span class="much">${fmt(per[d])}</span></p>`) + row(x)).join('')
+    + (t.hits.length > S.limit ? `<button type="button" class="more">Xem thêm ${Math.min(200, t.hits.length - S.limit)} khoản</button>` : '')
+    || '<p class="empty">Khoảng này chưa chi cho mục đang chọn.</p>');
 }
 
 let down = null, downReady = !cloud;
@@ -503,7 +568,7 @@ function drawSet() {
   if (document.activeElement !== $('me')) $('me').value = set.me || '';
   const last = Object.keys(set.people || {}).filter(id => set.people[id].got).sort((a, b) => set.people[b].got < set.people[a].got ? -1 : 1)[0];
   $('sync-note').textContent = last ? `Đã nhận sổ của ${person(last)} ngày ${dmy(set.people[last].got)}.` : '';
-  put($('groups'), groups().map(g => `<div class="group${g.off ? ' off' : ''}" data-id="${esc(g.id)}">${icon(g.icon)}<input id="g-${esc(g.id)}" type="text" maxlength="24" value="${esc(g.name)}" aria-label="Tên nhóm ${esc(g.name)}"><button type="button" aria-label="${g.off ? 'Hiện' : 'Ẩn'} nhóm ${esc(g.name)}">${g.off ? 'Hiện' : 'Ẩn'}</button></div>`).join(''));
+  put($('groups'), groups().map(g => `<div class="group${g.off ? ' off' : ''}" data-id="${esc(g.id)}">${icon(g.icon)}<input id="g-${esc(g.id)}" type="text" maxlength="24" value="${esc(g.name)}" aria-label="Tên hạng mục ${esc(g.name)}"><button type="button" aria-label="${g.off ? 'Hiện' : 'Ẩn'} nhóm ${esc(g.name)}">${g.off ? 'Hiện' : 'Ẩn'}</button></div>`).join(''));
 }
 // Mức chi: 5 → 5 triệu, 5000 → 5 triệu, 5000000 → 5 triệu
 function parseBudget(t) {
@@ -642,16 +707,43 @@ $('m-prev').onclick = () => { S.month = addMonths(S.month, -1); render(); };
 $('m-next').onclick = () => { S.month = addMonths(S.month, 1); render(); };
 $('rank').onclick = e => {
   const b = e.target.closest('.rank'); if (!b) return;
-  Object.assign(S, {q: '', qcat: b.dataset.cat, range: S.month === now.slice(0, 7) ? '1' : S.month, limit: 200}); $('q').value = ''; go('find');
+  Object.assign(S, {q: '', find: false, by: 'nhom', picks: [b.dataset.key], range: S.month === now.slice(0, 7) ? '1' : S.month, limit: 200}); $('q').value = ''; go('find');
 };
 $('list').onclick = $('big').onclick = $('found').onclick = e => {
   if (e.target.closest('.more')) { S.limit += 200; render(); return; }
   const b = e.target.closest('.row'), x = b && itemsIn(b.dataset.date.slice(0, 7)).find(i => i.id === b.dataset.id);
   if (x) startEdit(x);
 };
-$('q').oninput = () => { S.q = $('q').value; S.limit = 200; drawFind(); };
-$('q-range').onchange = () => { S.range = $('q-range').value; S.limit = 200; drawFind(); };
-$('q-cat').onchange = () => { S.qcat = $('q-cat').value; S.limit = 200; drawFind(); };
+const look = change => { Object.assign(S, {top: 10, limit: 200}, change); drawFind(); };        // đổi cách xem ở trang Tổng kết
+$('q').oninput = () => look({q: $('q').value});
+$('q').onkeydown = e => { if (e.key === 'Enter') $('q').blur(); };         // cất bàn phím để thấy kết quả
+$('q-open').onclick = () => {
+  $('q').value = ''; look({find: !S.find, q: ''});
+  if (S.find) $('q').focus();
+};
+$('q-range').onchange = () => {
+  const p = span(), range = $('q-range').value;
+  look(range === 'chon' ? {range, from: p.from, to: p.to} : {range});
+  if (range === 'chon') $('q-from').onclick();
+};
+['from', 'to'].forEach(k => {
+  const el = $('q-' + k);
+  el.onclick = () => { try { el.showPicker(); } catch (e) { /* trình duyệt tự mở lịch */ } };
+  el.onchange = () => {
+    const {from, to} = span(), p = {range: 'chon', from, to}, v = el.value > now ? now : el.value;
+    if (!v) { drawFind(); return; }
+    p[k] = v; if (p.from > p.to) p.from = p.to = v;          // ngày đầu vượt ngày cuối thì ngày kia theo sang
+    look(p);
+  };
+});
+$('q-by').onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.by !== S.by) look({by: b.dataset.by, picks: []}); };
+$('chart').onclick = e => {
+  const b = e.target.closest('button'), k = b && b.dataset.key; if (!b) return;
+  if (b.hasAttribute('data-all')) look({range: 'all'});
+  else if (k === undefined) { S.top += 20; drawFind(); }
+  else { S.limit = 200; S.picks = S.picks.includes(k) ? S.picks.filter(x => x !== k) : S.picks.concat(k); drawFind(); }
+};
+$('unpick').onclick = () => { S.limit = 200; S.picks = []; drawFind(); };
 document.querySelector('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (F.edit) { F.back = null; clearForm(); }
@@ -696,7 +788,7 @@ $('groups').onclick = e => {
 $('new-group').onsubmit = e => {
   e.preventDefault();
   const name = $('group').value.trim(); if (!name) { $('group').focus(); return; }
-  change('cai-dat', {cats: {['n' + newId()]: {name}}}); $('group').value = ''; render(); say('Đã thêm nhóm ' + name);
+  change('cai-dat', {cats: {['n' + newId()]: {name}}}); $('group').value = ''; render(); say('Đã thêm hạng mục ' + name);
 };
 
 /* ---------- Bản sao, gửi và nhận sổ, Excel, chép tổng kết ---------- */
@@ -825,12 +917,13 @@ $('b-xlsx').onclick = async () => {
   if (await saveFile('so-chi-tieu-' + now + '.xlsx', makeXlsx(all.slice().reverse()), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) say(`Đã xuất ${fmt(all.length)} khoản ra Excel`);
 };
 $('b-copy').onclick = async () => {
-  const m = now.slice(0, 7), list = itemsIn(m), by = {};
-  if (!list.length) { say('Tháng này chưa có khoản nào để chép.'); return; }
-  const each = {}, mineName = doc('cai-dat').me || 'Tôi';
-  list.forEach(x => { const g = group(x.cat).name, p = x.by ? person(x.by) : mineName; by[g] = (by[g] || 0) + x.amount; each[p] = (each[p] || 0) + x.amount; });
-  const text = `Chi tiêu tháng ${+m.slice(5)}/${m.slice(0, 4)}, đến ngày ${dmy(now)}\nTổng: ${dong(sum(list))}, ${list.length} khoản\n\n` + Object.keys(by).sort((a, b) => by[b] - by[a]).map(g => `${g}: ${dong(by[g])}`).join('\n')
-    + (list.some(x => x.by) ? '\n\n' + Object.keys(each).map(p => `${p}: ${dong(each[p])}`).join('\n') : '');
+  const t = tally(), each = Object.create(null), mineName = doc('cai-dat').me || 'Tôi', month = S.range === '1' ? now.slice(0, 7) : /^\d{4}-/.test(S.range) ? S.range : '';
+  const lines = t.rows.filter(r => r.amount && (!S.picks.length || S.picks.includes(r.key))), more = lines.slice(40);
+  t.hits.forEach(x => { const p = x.by ? person(x.by) : mineName; each[p] = (each[p] || 0) + x.amount; });
+  const text = 'Chi tiêu ' + (month ? `tháng ${+month.slice(5)}/${month.slice(0, 4)}` + (t.open ? `, đến ngày ${dmy(now)}` : '') : t.from === t.to ? 'ngày ' + dmy(t.from) : `từ ngày ${dmy(t.from)} đến ngày ${dmy(t.to)}`)
+    + (S.q.trim() ? `\nCác món có chữ “${S.q.trim()}”` : '') + `\nTổng: ${dong(sum(t.hits))}, ${t.hits.length} khoản\n\n` + lines.slice(0, 40).map(r => `${r.name}: ${dong(r.amount)}`).join('\n')
+    + (more.length ? `\n${more.length} món khác: ${dong(sum(more))}` : '')
+    + (t.hits.some(x => x.by) ? '\n\n' + Object.keys(each).map(p => `${p}: ${dong(each[p])}`).join('\n') : '');
   const words = text.replace(/\u00a0/g, ' ');
   try { if (may) may.chep(words); else await navigator.clipboard.writeText(words); say('Đã chép. Dán vào Zalo hay tin nhắn là được.'); } catch (e) { say('Trình duyệt không cho chép. Bạn dùng “Xuất ra Excel” nhé.'); }
 };
@@ -859,7 +952,7 @@ function makeXlsx(items) {
   const text = (ref, v, s) => `<c r="${ref}" s="${s || 0}" t="inlineStr"><is><t xml:space="preserve">${esc(String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ''))}</t></is></c>`;
   const serial = d => (Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8)) - Date.UTC(1899, 11, 30)) / 864e5;    // Excel đếm ngày từ 30/12/1899
   const rows = items.map((x, i) => { const r = i + 2; return `<row r="${r}"><c r="A${r}" s="2"><v>${serial(x.date)}</v></c>${text('B' + r, WEEK[toDate(x.date).getDay()])}${text('C' + r, x.name)}${text('D' + r, group(x.cat).name)}<c r="E${r}" s="3"><v>${x.amount}</v></c>${two_ ? text('F' + r, x.by ? person(x.by) : mineName) : ''}</row>`; }).join('');
-  const heads = ['Ngày', 'Thứ', 'Món', 'Nhóm', 'Số tiền (đ)'].concat(two_ ? 'Người ghi' : []).map((h, i) => text('ABCDEF'[i] + 1, h, 1)).join('');
+  const heads = ['Ngày', 'Thứ', 'Món', 'Hạng mục', 'Số tiền (đ)'].concat(two_ ? 'Người ghi' : []).map((h, i) => text('ABCDEF'[i] + 1, h, 1)).join('');
   const cols = [12, 12, 34, 18, 16].concat(two_ ? 16 : []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('');
   return zip([
     ['[Content_Types].xml', `${X}<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
@@ -907,7 +1000,19 @@ if (hot && hot.snapshot) hot.snapshot(state);
 if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 
 if (may) { document.documentElement.classList.add('may'); window.nhan(); }
-if (!cloud && !may && window.isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Bản mới của trang web: máy tự tải về khi có mạng. Rời ứng dụng quá 5 phút rồi quay lại thì chuyển sang bản mới;
+// rời ít hơn thì thôi, vì có thể người dùng vừa sang chỗ chọn tệp. Chữ đang gõ vẫn còn nhờ bản nháp.
+if (!cloud && !may && window.isSecureContext && 'serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, old = sw.controller;
+  let fresh = false, asked = Date.now(), left = 0;
+  sw.addEventListener('controllerchange', () => { fresh = !!old; });
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => {
+    const t = Date.now();
+    if (document.hidden) left = t;
+    else if (fresh && left && t - left > 3e5) location.reload();
+    else if (t - asked > 36e5) { asked = t; r.update().catch(() => {}); }
+  })).catch(() => {});
+}
 if (!cloud && !may && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 window.ready = true;
 }
