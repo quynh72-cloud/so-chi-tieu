@@ -47,6 +47,7 @@
 <symbol id="i-load" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
 <symbol id="i-sheet" viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2v13"/><path d="m16 6-4-4-4 4"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
 </svg>
 
@@ -146,6 +147,7 @@
     <header class="field"><div class="in"><h1>Sổ chi tiêu</h1><p class="sub" id="set-sub"></p></div></header>
     <div class="in two set">
       <section>
+        <div id="home" hidden><h2>Thêm vào màn hình chính</h2><div id="home-text"></div><button type="button" class="wide" id="home-ok">Thêm vào màn hình chính</button></div>
         <h2>Mức chi mỗi tháng</h2>
         <p>Đặt một con số để biết trong tháng còn được tiêu bao nhiêu. Không cần thì để trống.</p>
         <div class="money"><input id="budget" type="text" inputmode="numeric" maxlength="16" placeholder="5.000.000" aria-label="Mức chi mỗi tháng" aria-describedby="budget-hint"><span>đ</span></div>
@@ -155,8 +157,9 @@
         <ol>
           <li>Một người bấm “Gửi sổ” rồi gửi tệp cho người kia, qua Zalo hay Bluetooth.</li>
           <li>Người kia bấm “Nhận sổ” và chọn tệp đó.</li>
-          <li>Đổi vai để cả hai cùng đủ. Nhận nhiều lần cũng không bị trùng.</li>
+          <li>Đổi vai để cả hai cùng đủ. Nhận nhiều lần cũng được.</li>
         </ol>
+        <p>Khoản nào có vẻ cả hai cùng ghi thì ứng dụng sẽ hỏi để bạn xóa bớt.</p>
         <input id="me" type="text" maxlength="24" placeholder="Tên của bạn, để người kia biết ai ghi" aria-label="Tên của bạn">
         <div class="acts">
           <button type="button" id="b-send"><svg class="i"><use href="#i-send"/></svg>Gửi sổ</button>
@@ -195,6 +198,13 @@
   <button type="button" id="ask-other">Của người khác, gộp vào sổ của tôi</button>
   <button type="button" id="ask-mine">Của chính tôi, mở lại bản sao</button>
   <button type="button" id="ask-no">Thôi</button>
+</div></div>
+<div id="dup" hidden role="dialog" aria-modal="true" aria-labelledby="dup-h"><div tabindex="-1">
+  <h2 id="dup-h"></h2>
+  <p>Hai người ghi cùng số tiền trong cùng một ngày. Nếu chỉ là một lần chi, hãy xóa bớt một khoản rồi gửi lại sổ cho người kia.</p>
+  <div id="dup-list"></div>
+  <button type="button" id="dup-all">Không khoản nào trùng, giữ hết</button>
+  <button type="button" id="dup-no">Để sau</button>
 </div></div>
 <div id="toast" role="status"><span id="toast-text"></span><button type="button" id="undo">Hoàn tác</button></div>
 </div>

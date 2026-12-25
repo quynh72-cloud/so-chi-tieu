@@ -3,7 +3,9 @@
  * Mỗi khoản mua giống như một struct trong C:
  *   { id, date: "2026-12-25", name: "Rau muống", amount: 15000, cat: "cho", at: lúc ghi (mili giây),
  *     up: lúc sửa gần nhất (nếu có sửa), by: mã người ghi (chỉ có khi khoản đến từ sổ của người khác) }
- * Các khoản cùng tháng nằm chung một tài liệu tên "thang-2026-12": items là các khoản, gone là mã khoản đã xóa và lúc xóa.
+ * Các khoản cùng tháng nằm chung một tài liệu tên "thang-2026-12":
+ *   items là các khoản, gone là mã khoản đã xóa và lúc xóa,
+ *   same là mã khoản đã xóa vì trùng, kèm mã khoản được giữ lại, kept là những khoản đã được trả lời là không trùng.
  * Mức chi và tên hạng mục nằm trong tài liệu "cai-dat". Trong mã, một hạng mục gọi là một nhóm (group).
  */
 'use strict';
@@ -73,7 +75,7 @@ const CATS = {
   nha: ['Đồ dùng nhà', 'bột giặt,nước giặt,nước xả,xà phòng,xà bông,nước rửa chén,nước rửa bát,nước lau sàn,giấy,giấy vệ sinh,khăn giấy,khăn,bàn chải,kem đánh răng,dầu gội,sữa tắm,bóng đèn,pin,túi rác,chổi,nồi,chảo,chén,bát,đũa,ly,cốc,chăn,gối,thớt,dao,quạt,bếp,nước rửa,nước lau,nước tẩy,nước súc miệng,bàn,ghế,tủ,tủ lạnh,nệm,đệm,màn,rèm,ga giường,ổ cắm,máy,tivi,điều hòa,ấm siêu tốc,móc áo,sửa,thuốc diệt,thuốc muỗi,thuốc chuột'],
   xe: ['Đi lại', 'xăng,đổ xăng,xăng dầu,grab,taxi,xe,xe ôm,xe buýt,vé xe,gửi xe,giữ xe,rửa xe,sửa xe,vá xe,thay nhớt,thay dầu,nhớt,lốp,vỏ xe,vé tàu,vé máy bay,cầu đường,phí đường,be,gojek,xanh sm,bảo dưỡng'],
   hoadon: ['Hóa đơn', 'điện,tiền điện,tiền nước,internet,wifi,tiền mạng,truyền hình,gas,ga,tiền nhà,thuê nhà,tiền trọ,tiền phòng,nạp điện thoại,cước điện thoại,thẻ điện thoại,nạp thẻ,thẻ cào,4g,5g,chung cư,tiền rác,bảo hiểm,trả góp,phí quản lý'],
-  mac: ['Quần áo', 'quần,áo,quần áo,giày,dép,váy,đầm,túi xách,balo,mũ,nón,tất,vớ,đồ lót,may đồ,giặt ủi,giặt là,thắt lưng,ví,đồ bộ,đồng hồ'],
+  mac: ['Quần áo', 'quần,áo,quần áo,giày,dép,váy,đầm,túi xách,balo,mũ,nón,tất,vớ,đồ lót,may đồ,giặt,giặt ủi,giặt là,thắt lưng,ví,đồ bộ,đồng hồ'],
   suc: ['Sức khỏe', 'thuốc,nhà thuốc,khám,khám bệnh,bác sĩ,nha sĩ,bệnh viện,xét nghiệm,khẩu trang,vitamin,gym,tập gym,cắt tóc,gội đầu,mỹ phẩm,son,kem chống nắng,sữa rửa mặt,kính,răng,nha khoa,tóc,làm móng,nail,spa,massage,kem dưỡng,sữa dưỡng,nước hoa,nước tẩy trang,nước muối,bông băng,băng vệ sinh'],
   con: ['Con cái', 'bỉm,tã,sữa bột,học phí,tiền học,học thêm,sách,vở,bút,đồ chơi,cặp sách,đồng phục,bán trú,tiền ăn bán trú'],
   vui: ['Giải trí', 'phim,xem phim,vé xem phim,karaoke,game,du lịch,khách sạn,netflix,spotify,youtube,truyện,vé số,đá bóng,bơi'],
@@ -134,8 +136,10 @@ function change(name, patch) {
   if (!cloud && ls && !full) reread(name);       // cửa sổ khác có thể vừa ghi vào cùng sổ này
   const d = local[name] = merge(local[name] || {}, patch);
   if (!cloud) {
-    ['items', 'gone'].forEach(k => { for (const id in d[k]) if (d[k][id] === null) delete d[k][id]; });
-    if (d.gone && empty(d.gone)) delete d.gone;
+    ['items', 'gone', 'same', 'kept'].forEach(k => {
+      for (const id in d[k]) if (d[k][id] === null) delete d[k][id];
+      if (k !== 'items' && d[k] && empty(d[k])) delete d[k];
+    });
   }
   keep(name); forget(name); pushAll();
 }
@@ -253,6 +257,16 @@ function past() {
   });
   return memo;
 }
+/* Hai người cùng ghi một lần chi thì thành hai khoản có mã khác nhau, máy không thể biết chắc.
+ * Cùng ngày, cùng số tiền mà do hai người ghi thì chỉ nghi là trùng và hỏi, không tự xóa.
+ * Đã trả lời "không trùng" thì kept giữ số tiền lúc đó, nên sau này sửa sang số tiền khác vẫn được hỏi lại. */
+const kept = x => (doc('thang-' + x.date.slice(0, 7)).kept || {})[x.id] === x.amount;
+function twins() {
+  const m = past(), box = new Map();
+  if (m.twins) return m.twins;
+  everything().forEach(x => { const k = x.date + ' ' + x.amount, g = box.get(k); if (g) g.push(x); else box.set(k, [x]); });
+  return m.twins = Array.from(box.values()).filter(g => g.some(x => (x.by || '') !== (g[0].by || '')) && !g.every(kept));
+}
 // Tiếng Việt để từ chính lên trước (bún chả, cơm sườn), nên lấy từ gợi ý đứng sớm nhất trong tên.
 // Cùng một chỗ thì từ dài thắng (sữa bột, không phải sữa), vì WORDS đã xếp dài trước ngắn sau.
 function guess(name) {
@@ -280,44 +294,68 @@ function saveItem(x, oldDate) {
   const item = {date: x.date, name: x.name, amount: x.amount, cat: x.cat, at: x.at};
   if (x.by) item.by = x.by;
   if (last) item.up = Math.max(Date.now(), last + 1);
-  change(n, gone ? {items: {[id]: item}, gone: {[id]: null}} : {items: {[id]: item}});
+  change(n, Object.assign({items: {[id]: item}}, gone && {gone: {[id]: null}, same: {[id]: null}}));
   if (o !== n) change(o, {items: {[id]: null}});
 }
-const dropItem = x => change('thang-' + x.date.slice(0, 7), {items: {[x.id]: null}, gone: {[x.id]: Math.max(Date.now(), when(x) + 1)}});
+function dropItem(x) {
+  // Khoản giống nó của người kia vẫn còn thì nhớ là xóa vì trùng: bỏ khoản này để giữ khoản kia
+  const g = twins().find(g => g.some(y => y.id === x.id)), y = g && g.find(y => (y.by || '') !== (x.by || ''));
+  change('thang-' + x.date.slice(0, 7), Object.assign({items: {[x.id]: null}, gone: {[x.id]: Math.max(Date.now(), when(x) + 1)}}, y && {same: {[x.id]: y.id}}));
+}
 
 /* ---------- Gộp sổ của hai người ----------
- * Mỗi khoản có mã riêng, nên nhận cùng một tệp nhiều lần cũng không bị trùng.
+ * Mỗi khoản có mã riêng, nên nhận cùng một tệp nhiều lần cũng không bị lặp.
  * Cùng một khoản mà hai bên khác nhau thì lấy bên sửa sau; bên nào xóa sau cùng thì khoản đó bị xóa ở cả hai.
+ * Hai bên sửa đúng cùng một lúc thì so nội dung, miễn là máy nào tính cũng ra cùng một bên.
  * own = true khi tệp là bản sao của chính mình: khoản đã lỡ xóa thì lấy lại.
  * Hàm chỉ tính ra phần cần sửa (patch), không tự ghi vào kho. */
 function combine(mine, theirs, own, from, me) {
   const index = docs => {
     const live = {}, dead = {};
     for (const n in docs) {
-      const items = docs[n].items || {}, gone = docs[n].gone || {};
+      const items = docs[n].items || {}, gone = docs[n].gone || {}, same = docs[n].same || {};
       for (const id in items) if (items[id] && !(live[id] && when(live[id].x) >= when(items[id]))) live[id] = {n, x: items[id]};
-      for (const id in gone) if (gone[id] > (dead[id] ? dead[id].t : 0)) dead[id] = {n, t: gone[id]};
+      for (const id in gone) if (gone[id] > (dead[id] ? dead[id].t : 0)) dead[id] = {n, t: gone[id], same: same[id] || ''};
     }
     for (const id in dead) if (live[id]) { if (dead[id].t > when(live[id].x)) delete live[id]; else delete dead[id]; }
     return {live, dead};
   };
-  const a = index(mine), b = index(theirs), patch = {}, r = {patch, added: 0, fixed: 0, removed: 0};
+  const a = index(mine), b = index(theirs), patch = {}, r = {patch, ids: [], added: 0, fixed: 0, removed: 0};
+  const told = x => [x.date, x.name, x.amount, x.cat].join('\n'), newer = (x, y) => when(x) === when(y) ? told(x) > told(y) : when(x) > when(y);
   const set = (n, kind, id, v) => { const d = patch[n] || (patch[n] = {}); (d[kind] || (d[kind] = {}))[id] = v; };
+  // Hai người cùng thấy một cặp trùng mà mỗi người xóa một bên: gộp thẳng thì mất cả hai, nên giữ lại một, theo người xóa sau.
+  // Bên nào tính cũng ra cùng một khoản, vì chỉ dựa vào hai lúc xóa. x là khoản của mình, y là khoản của người kia.
+  const root = (side, id) => { let k = side.dead[id].same; for (let i = 0; i < 9 && side.dead[k] && side.dead[k].same; i++) k = side.dead[k].same; return k; };
+  if (!own) Object.keys(a.dead).map(id => [root(a, id), id]).concat(Object.keys(b.dead).map(id => [id, root(b, id)])).forEach(([x, y]) => {
+    const p = a.live[x], q = b.live[y], cutX = b.dead[x], cutY = a.dead[y];
+    if (!p || !q || !cutX || !cutY || when(p.x) >= cutX.t || when(q.x) >= cutY.t) return;
+    if (cutY.t > cutX.t || (cutY.t === cutX.t && x < y)) {
+      p.x = Object.assign({}, p.x, {up: cutX.t + 1}); set(p.n, 'items', x, p.x); delete b.dead[x];
+    } else { q.x = Object.assign({}, q.x, {up: cutY.t + 1}); cutX.same = y; }
+  });
   for (const id in b.live) {
     const {n, x} = b.live[id], old = a.live[id], cut = a.dead[id];
-    if (old ? when(x) <= when(old.x) : cut && !own && when(x) < cut.t) continue;
+    if (old ? !newer(x, old.x) : cut && !own && when(x) < cut.t) continue;
     const item = Object.assign({}, x), by = x.by || (own ? '' : from);
     if (by && by !== me) item.by = by; else delete item.by;
-    if (cut) { set(cut.n, 'gone', id, null); if (when(x) <= cut.t) item.up = Math.max(Date.now(), cut.t + 1); }
+    if (cut) { set(cut.n, 'gone', id, null); set(cut.n, 'same', id, null); if (when(x) <= cut.t) item.up = Math.max(Date.now(), cut.t + 1); }
     if (old && old.n !== n) set(old.n, 'items', id, null);
     set(n, 'items', id, item);
-    if (old) r.fixed++; else r.added++;
+    a.live[id] = {n, x: item};
+    if (!old) r.added++; else if (told(old.x) !== told(x)) r.fixed++; else continue;
+    r.ids.push(id);
   }
   if (!own) for (const id in b.dead) {
     const {n, t} = b.dead[id], old = a.live[id], cut = a.dead[id];
     if (old ? t <= when(old.x) : cut && cut.t >= t) continue;
-    if (old) { set(old.n, 'items', id, null); r.removed++; }
+    if (old) { set(old.n, 'items', id, null); delete a.live[id]; r.removed++; }
     set(old ? old.n : n, 'gone', id, t);
+    if (b.dead[id].same) set(old ? old.n : n, 'same', id, b.dead[id].same);
+  }
+  // Người kia đã trả lời "không trùng" thì khỏi hỏi lại ở đây, miễn là số tiền vẫn như lúc trả lời
+  for (const n in theirs) {
+    const had = (mine[n] || {}).kept || {}, got = theirs[n].kept || {};
+    for (const id in got) { const l = a.live[id]; if (l && l.n === n && l.x.amount === got[id] && had[id] !== got[id]) set(n, 'kept', id, got[id]); }
   }
   return r;
 }
@@ -326,7 +364,7 @@ const okId = id => typeof id === 'string' && /^[a-z0-9]{4,40}$/.test(id) && id !
 function readBook(from) {
   const docs = {};
   Object.keys(from).filter(n => /^thang-\d{4}-\d\d$/.test(n) && isObj(from[n])).forEach(n => {
-    const src = from[n], d = docs[n] = {items: {}, gone: {}};
+    const src = from[n], d = docs[n] = {items: {}, gone: {}, same: {}, kept: {}};
     if (isObj(src.items)) Object.keys(src.items).forEach(id => {
       const x = src.items[id];
       if (!okId(id) || !good(x) || x.amount > 1e12 || x.date.slice(0, 7) !== n.slice(6) || ymd(toDate(x.date)) !== x.date) return;
@@ -335,6 +373,8 @@ function readBook(from) {
       if (okId(x.by)) y.by = x.by;
     });
     if (isObj(src.gone)) Object.keys(src.gone).forEach(id => { if (okId(id) && +src.gone[id] > 0) d.gone[id] = +src.gone[id]; });
+    if (isObj(src.same)) Object.keys(src.same).forEach(id => { if (okId(id) && okId(src.same[id])) d.same[id] = src.same[id]; });
+    if (isObj(src.kept)) Object.keys(src.kept).forEach(id => { if (okId(id) && +src.kept[id] > 0) d.kept[id] = +src.kept[id]; });
   });
   return docs;
 }
@@ -374,6 +414,7 @@ function render() {
   lift(0);
   ({day: drawDay, month: drawMonth, find: drawFind, set: drawSet})[S.tab]();
   drawNote();
+  if (!$('dup').hidden) drawTwins();
 }
 const lift = px => $('toast').style.setProperty('--len', px + 'px');        // nâng thông báo lên để không che thanh tổng của các mục đang chọn
 // Máy để chữ to thì cả ứng dụng to theo, trừ những chỗ hẹp (tờ tiền, ô ngày, thanh dưới): ở đó chữ chỉ to đến mức còn vừa ô
@@ -387,9 +428,13 @@ function figure(id, n) {
   $(id).textContent = t; $(id).parentNode.style.setProperty('--n', t.length * .52);     // số dài thì chữ nhỏ lại cho vừa màn hình
 }
 const dot = cat => `<span class="dot">${icon(group(cat).icon)}</span>`;
+// Hạng mục và giờ ghi; khoản ghi bù cho ngày khác thì không có giờ
+function kind(x) {
+  const d = new Date(x.at);
+  return esc(group(x.cat).name) + (x.at && ymd(d) === x.date ? ', ' + two(d.getHours()) + ':' + two(d.getMinutes()) : '');
+}
 function row(x) {
-  const d = new Date(x.at), at = x.at && ymd(d) === x.date ? ', ' + two(d.getHours()) + ':' + two(d.getMinutes()) : '';
-  return `<button type="button" class="row" data-id="${esc(x.id)}" data-date="${x.date}"><span class="g">${dot(x.cat)}<span class="what"><b>${esc(x.name)}</b><small>${esc(group(x.cat).name)}${at}${x.by ? ', ' + esc(person(x.by)) : ''}</small></span><span class="much">${fmt(x.amount)}</span></span></button>`;
+  return `<button type="button" class="row" data-id="${esc(x.id)}" data-date="${x.date}"><span class="g">${dot(x.cat)}<span class="what"><b>${esc(x.name)}</b><small>${kind(x)}${x.by ? ', ' + esc(person(x.by)) : ''}</small></span><span class="much">${fmt(x.amount)}</span></span></button>`;
 }
 // Một thanh của biểu đồ: dài ngắn theo số tiền so với mục nhiều nhất (max), phần trăm tính trên tổng (all)
 const share = (part, all) => part ? (Math.round(part / all * 100) || '<1') + '%' : '0%';
@@ -564,6 +609,11 @@ function drawSet() {
   $('where').textContent = sync === 'on' ? 'Sổ được giữ trong tài khoản Claude của bạn và chỉ mình bạn xem được. Mở trên máy khác vẫn thấy đủ.'
     : cloud ? 'Sổ đang nằm trong trình duyệt này, chưa được giữ trong tài khoản Claude.'
     : (may ? 'Ứng dụng không vào mạng, sổ chỉ nằm trong máy này. Đổi máy hay gỡ ứng dụng' : 'Sổ chỉ nằm trong máy này, không gửi đi đâu. Đổi máy hay xóa dữ liệu trình duyệt') + ' là mất, nên thỉnh thoảng hãy lưu một bản sao.' + (set.saved ? ' Lần lưu gần nhất: ' + dmy(set.saved) + '.' : '');
+  $('home').hidden = cloud || installed || !!inApp;
+  put($('home-text'), !IOS ? `<p>${homeTip()}</p>` : `<ol><li>Bấm nút Chia sẻ ${shareIcon} của Safari. Không thấy nút này thì bấm nút ba chấm trước.</li>
+    <li>Kéo danh sách lên, chọn “Thêm vào MH chính”. Không thấy dòng này thì bấm dòng cuối cùng, “Xem thêm” hoặc “Sửa tác vụ…”.</li>
+    <li>Bấm “Thêm”, rồi từ đó ghi trong ứng dụng ở màn hình chính. Sổ mở bằng Safari là một sổ khác.</li></ol>`);
+  $('home-ok').hidden = !install || IOS;
   $('b-save').hidden = $('b-xlsx').hidden = $('b-send').hidden = !downReady;
   if (document.activeElement !== $('me')) $('me').value = set.me || '';
   const last = Object.keys(set.people || {}).filter(id => set.people[id].got).sort((a, b) => set.people[b].got < set.people[a].got ? -1 : 1)[0];
@@ -584,9 +634,14 @@ function budgetHint() {
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installed = !!may || navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 const inApp = (navigator.userAgent.match(/Zalo|Instagram|FBA[NV]/) || [])[0];
-let install = null, knows = !!(ls && ls.getItem(PRE + 'da-hieu'));
+// Đã bấm "Đã hiểu" thì thôi; riêng iPhone thì sau một tuần nhắc lại, vì Safari có thể tự xóa sổ của trang lâu không mở
+const seen = ls && ls.getItem(PRE + 'da-hieu');
+let install = null, knows = IOS ? seen > addDays(now, -7) : !!seen;
+const shareIcon = icon('share').replace('"i"', '"i in-line"');
+const homeTip = () => IOS ? `Bấm nút Chia sẻ ${shareIcon} của Safari, kéo danh sách lên, chọn “Thêm vào MH chính”, rồi ghi trong ứng dụng ở đó. Sổ mở bằng Safari là một sổ khác.`
+  : (install ? '' : 'Bấm nút ⋮ rồi chọn “Thêm vào màn hình chính” để dùng như ứng dụng. ') + 'Không có mạng vẫn ghi được.';
+let doubt = false;        // dòng thông báo đang nói về khoản nghi trùng
 function drawNote() {
-  const tip = !cloud && ls && !installed && !inApp && !knows;
   const t = !ls && sync !== 'on' && sync !== 'wait' ? (may ? 'Máy không cho ứng dụng lưu' : 'Trình duyệt này không cho lưu') + '. Những gì bạn ghi sẽ mất khi đóng sổ.'
     : full ? `Bộ nhớ của ${may ? 'máy' : 'trình duyệt'} đã đầy nên khoản mới có thể không giữ được. Hãy lưu một bản sao trong Cài đặt.`
     : {slow: 'Chưa nối được với nơi lưu. Bạn cứ ghi tiếp, khoản mới được giữ trên máy này và tự gửi khi có mạng.',
@@ -595,12 +650,13 @@ function drawNote() {
        view: 'Bạn chỉ có quyền xem nên khoản mới chỉ nằm trên máy này.',
        quota: 'Nơi lưu đã đầy. Khoản mới đang được giữ trên máy này.'}[sync]
     || (!cloud && inApp ? `Bạn đang mở sổ bên trong ${inApp[0] === 'F' ? 'Facebook' : inApp}. Hãy mở trang này bằng ${IOS ? 'Safari' : 'Chrome'} rồi mới ghi, vì sổ ở đây là một sổ khác.` : '')
-    || (!tip ? '' : IOS ? 'Bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi ghi trong ứng dụng ở đó. Sổ mở bằng Safari là một sổ khác.'
-      : (install ? '' : 'Bấm nút ⋮ rồi chọn “Thêm vào màn hình chính” để dùng như ứng dụng. ') + 'Không có mạng vẫn ghi được.');
-  $('note').hidden = !t || S.tab !== 'day';
-  $('note-text').textContent = t;
-  $('note-ok').hidden = !tip;
-  $('note-ok').textContent = install && !IOS ? 'Thêm vào màn hình chính' : 'Đã hiểu';
+    || '';
+  const all = t ? [] : twins(), x = all.length && all[0][0], tip = !t && !x && !cloud && !installed && !knows;
+  doubt = !!x;
+  $('note').hidden = !(t || doubt || tip) || S.tab !== 'day';
+  put($('note-text'), t || (tip ? homeTip() : !doubt ? '' : all.length > 1 ? `Có ${fmt(all.length)} khoản có thể bị ghi trùng.` : `Khoản ${dong(x.amount)} ngày ${+x.date.slice(8)}/${+x.date.slice(5, 7)} có thể bị ghi trùng.`));
+  $('note-ok').hidden = !doubt && !tip;
+  $('note-ok').textContent = doubt ? 'Xem' : install && !IOS ? 'Thêm vào màn hình chính' : 'Đã hiểu';
 }
 
 let undo = null, hide = 0;
@@ -608,6 +664,43 @@ function say(text, back, ms) {
   $('toast-text').textContent = text; $('undo').hidden = !back; undo = back || null;
   $('toast').className = 'on'; clearTimeout(hide); hide = setTimeout(() => { $('toast').className = ''; }, ms || 6000);
 }
+
+/* ---------- Hộp hỏi khoản nghi ghi trùng ---------- */
+let drawn = 0;            // lúc hộp vừa hiện hay danh sách vừa dồn lên: bỏ qua cú chạm quá gần, kẻo chạm đúp trúng nhầm nút Xóa
+const TWINS = 30;         // mỗi lần chỉ hỏi bấy nhiêu cặp, trả lời bớt thì hiện tiếp
+const calm = () => { const t = Date.now(), ok = t - drawn >= 350; if (ok) drawn = t; return ok; };
+function drawTwins() {
+  const all = twins(), n = all.length;
+  $('dup').hidden = !n;
+  $('dup-h').textContent = n > 1 ? `Có ${fmt(n)} khoản có thể bị ghi trùng` : 'Khoản này có thể bị ghi trùng';
+  put($('dup-list'), all.slice(0, TWINS).map(g => `<div class="twin" data-id="${esc(g[0].id)}"><p class="day"><span>${dayName(g[0].date)}</span><span class="much">${dong(g[0].amount)}</span></p>`
+    + g.map(x => `<div class="g">${dot(x.cat)}<span class="what"><b>${esc(x.name)}</b><small>${kind(x)}, ${x.by ? esc(person(x.by)) : 'bạn'} ghi</small></span><button type="button" data-id="${esc(x.id)}" aria-label="Xóa ${esc(x.name)}">Xóa</button></div>`).join('')
+    + `<button type="button" class="more">Không trùng, giữ cả ${g.length > 2 ? g.length : 'hai'}</button></div>`).join(''));
+  $('dup-all').hidden = n < 3;
+}
+function openTwins() { const box = $('dup').firstElementChild; drawn = Date.now(); $('dup').hidden = false; drawTwins(); box.scrollTop = 0; box.focus(); }
+// Nhớ câu trả lời "không trùng" cho các cặp này; trả về hàm hoàn tác
+function keepTwins(list) {
+  const answer = {}, was = {}, write = p => Object.keys(p).forEach(n => change(n, {kept: p[n]}));
+  list.forEach(g => g.forEach(x => {
+    const n = 'thang-' + x.date.slice(0, 7);
+    if (!answer[n]) { answer[n] = {}; was[n] = {}; }
+    answer[n][x.id] = x.amount; was[n][x.id] = (doc(n).kept || {})[x.id] || null;
+  }));
+  write(answer);
+  return () => write(was);
+}
+$('dup-list').onclick = e => {
+  const b = e.target.closest('button'), box = b && b.closest('.twin'), g = box && twins().find(g => g[0].id === box.dataset.id);
+  if (!g || !calm()) return;
+  const x = g.find(x => x.id === b.dataset.id);
+  if (x) { dropItem(x); say(`Đã xóa ${x.name}, ${dong(x.amount)}`, () => saveItem(x)); }
+  else say(`Đã giữ cả ${g.length > 2 ? g.length : 'hai'} khoản ${dong(g[0].amount)}`, keepTwins([g]));
+  render();
+  $('dup').firstElementChild.focus();
+};
+$('dup-all').onclick = () => { if (calm()) { say('Đã giữ lại tất cả', keepTwins(twins().slice(0, TWINS))); render(); } };
+$('dup-no').onclick = () => { $('dup').hidden = true; };
 
 /* ---------- Ô ghi khoản mua ---------- */
 const setMoney = n => { $('money').value = n > 0 ? fmt(n) : ''; };
@@ -751,21 +844,24 @@ document.querySelector('nav').onclick = e => {
   if (b.dataset.tab === 'month') S.month = now.slice(0, 7);
   go(b.dataset.tab); saveDraft();
 };
-$('note-ok').onclick = () => {
+$('note-ok').onclick = $('home-ok').onclick = e => {
+  if (doubt && e.currentTarget === $('note-ok')) { openTwins(); return; }
   if (install && !IOS) { install.prompt(); install = null; }
-  knows = true; if (ls) try { ls.setItem(PRE + 'da-hieu', '1'); } catch (e) { /* không sao */ }
-  drawNote();
+  knows = true; if (ls) try { ls.setItem(PRE + 'da-hieu', now); } catch (err) { /* không sao */ }
+  render();
 };
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; drawNote(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; render(); });
 
 // Nút lùi của Android: thôi sửa, rồi về trang ghi hôm nay, sau đó mới thoát
 window.lui = () => {
   if (!$('ask').hidden) $('ask-no').onclick();
+  else if (!$('dup').hidden) $('dup').hidden = true;
   else if (F.edit) endEdit();
   else if (S.tab !== 'day' || S.date !== now) { S.date = now; go('day'); }
   else return false;
   return true;
 };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !($('ask').hidden && $('dup').hidden)) window.lui(); });
 
 /* ---------- Cài đặt ---------- */
 $('budget').oninput = budgetHint;
@@ -826,10 +922,9 @@ function book() {
   if (!doc('cai-dat').id) change('cai-dat', {id: newId()});
   const set = doc('cai-dat'), docs = {'cai-dat': {budget: set.budget || 0, cats: set.cats || {}, people: set.people || {}}};
   months().forEach(m => {
-    const n = 'thang-' + m, items = {}, all = doc(n).gone || {}, gone = {};
-    itemsIn(m).forEach(x => { items[x.id] = Object.assign({}, x); delete items[x.id].id; });
-    Object.keys(all).forEach(id => { if (all[id]) gone[id] = all[id]; });
-    docs[n] = {items, gone};
+    const n = 'thang-' + m, out = docs[n] = {items: {}};
+    itemsIn(m).forEach(x => { out.items[x.id] = Object.assign({}, x); delete out.items[x.id].id; });
+    ['gone', 'same', 'kept'].forEach(k => { const all = doc(n)[k] || {}; out[k] = {}; Object.keys(all).forEach(id => { if (all[id]) out[k][id] = all[id]; }); });
   });
   return 'Đây là tệp của ứng dụng Sổ chi tiêu. Hãy mở Sổ chi tiêu, vào Cài đặt, bấm “Nhận sổ” rồi chọn tệp này.\n\n'
     + JSON.stringify({app: 'so-chi-tieu', saved: now, from: set.id, name: set.me || '', docs});
@@ -910,6 +1005,7 @@ function mergeIn(data, own) {
     views = {}; lists = {}; memo = null;
   } : null;
   say(what ? `Đã nhận ${own ? 'bản sao' : 'sổ của ' + person(from)}: ${what}` : 'Sổ của bạn đã có đủ, không có gì mới', back, 12000);
+  if (!own && twins().some(g => g.some(x => r.ids.includes(x.id)))) openTwins();         // khoản vừa nhận có vẻ trùng thì hỏi luôn
 }
 $('b-xlsx').onclick = async () => {
   const all = everything();
